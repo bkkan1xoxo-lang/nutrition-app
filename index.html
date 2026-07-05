@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>栄養バランス管理</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+  background: #f5f5f0;
+  color: #1a1a18;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.header {
+  background: #fff;
+  border-bottom: 0.5px solid #e0dfd8;
+  padding: 14px 16px 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-top { display: flex; justify-content: space-between; align-items: baseline; }
+.header h1 { font-size: 18px; font-weight: 600; color: #1a1a18; }
+.header .date { font-size: 12px; color: #888; margin-top: 2px; }
+.nav {
+  display: flex; gap: 4px;
+  background: #f5f5f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+.nav button {
+  flex: 1; border: none; background: none;
+  padding: 7px 4px; border-radius: 7px;
+  font-size: 11px; color: #666;
+  cursor: pointer; font-weight: 500;
+  transition: all 0.15s;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.nav button i { font-size: 18px; }
+.nav button.active { background: #fff; color: #1a1a18; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.content { padding: 12px 16px; max-width: 480px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; }
+.card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.card-label { font-size: 11px; color: #999; font-weight: 500; letter-spacing: 0.03em; margin-bottom: 8px; text-transform: uppercase; }
+.input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.input-row input {
+  flex: 1; border: 1px solid #e0dfd8; border-radius: 10px;
+  padding: 10px 14px; font-size: 15px;
+  background: #fafaf8; outline: none;
+  font-family: inherit; color: #1a1a18;
+  -webkit-appearance: none;
+}
+.input-row input:focus { border-color: #4a90d9; background: #fff; }
+.input-row button, .btn {
+  background: #1a1a18; color: #fff;
+  border: none; border-radius: 10px;
+  padding: 10px 16px; font-size: 14px;
+  cursor: pointer; font-weight: 500;
+  font-family: inherit; white-space: nowrap;
+  -webkit-appearance: none;
+}
+.btn-outline {
+  background: #fff; color: #1a1a18;
+  border: 1px solid #e0dfd8;
+  border-radius: 10px; padding: 8px 14px;
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; font-family: inherit;
+}
+.btn-outline.active { background: #edf4fc; color: #185fa5; border-color: #b5d4f4; }
+.food-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 10px; }
+.food-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #edf4fc; color: #185fa5;
+  border-radius: 99px; padding: 4px 10px 4px 12px;
+  font-size: 13px;
+}
+.food-tag .kcal { font-size: 11px; color: #5a8fc9; }
+.food-tag button { background: none; border: none; color: #5a8fc9; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+.ring-wrap { display: flex; gap: 16px; align-items: center; }
+.ring-center-text { text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+.ring-kcal { font-size: 20px; font-weight: 600; color: #1a1a18; line-height: 1; }
+.ring-lbl { font-size: 11px; color: #999; margin-top: 2px; }
+.pfc-legend { flex: 1; }
+.pfc-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 0.5px solid #f0efe8; font-size: 14px; }
+.pfc-row:last-child { border-bottom: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.stat { background: #fff; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.stat-val { font-size: 20px; font-weight: 600; color: #1a1a18; }
+.stat-lbl { font-size: 11px; color: #999; margin-top: 2px; }
+.bar-wrap { background: #f0efe8; border-radius: 99px; height: 8px; overflow: hidden; margin: 5px 0 10px; }
+.bar { height: 8px; border-radius: 99px; transition: width 0.5s ease; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+.badge-ok { background: #eaf3de; color: #3b6d11; }
+.badge-warn { background: #faeeda; color: #854f0b; }
+.badge-ng { background: #fcebeb; color: #a32d2d; }
+.vs-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.vs-label { width: 62px; color: #666; flex-shrink: 0; font-size: 12px; }
+.vs-bars { flex: 1; background: #f0efe8; border-radius: 99px; height: 7px; overflow: hidden; }
+.vs-bar-fill { height: 7px; border-radius: 99px; transition: width 0.5s ease; }
+.vs-val { width: 36px; text-align: right; font-weight: 600; font-size: 12px; color: #1a1a18; }
+.risk-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid #f0efe8; }
+.risk-item:last-child { border-bottom: none; }
+.risk-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 17px; }
+.risk-title { font-size: 14px; font-weight: 600; color: #1a1a18; }
+.risk-desc { font-size: 12px; color: #666; margin-top: 3px; line-height: 1.55; }
+.goal-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.goal-row label { font-size: 12px; color: #666; width: 62px; flex-shrink: 0; }
+.goal-row input[type=range] {
+  flex: 1; height: 4px; -webkit-appearance: none; appearance: none;
+  background: #f0efe8; border-radius: 99px; outline: none;
+}
+.goal-row input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px;
+  border-radius: 50%; background: #1a1a18; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.goal-row .goal-val { font-size: 13px; font-weight: 600; min-width: 38px; text-align: right; }
+.goal-row .goal-unit { font-size: 11px; color: #999; width: 28px; }
+.goal-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.skin-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty-msg { text-align: center; padding: 2rem 0; color: #aaa; font-size: 14px; }
+.ai-btn {
+  width: 100%; background: #1a1a18; color: #fff;
+  border: none; border-radius: 12px; padding: 13px;
+  font-size: 15px; font-weight: 500; cursor: pointer;
+  font-family: inherit; margin-top: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.section-title { font-size: 15px; font-weight: 600; color: #1a1a18; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>🥗 栄養管理</h1>
+    <span class="date" id="today-date"></span>
+  </div>
+  <nav class="nav">
+    <button class="active" onclick="switchTab('log', this)">
+      <i class="ti ti-pencil"></i>記録
+    </button>
+    <button onclick="switchTab('pfc', this)">
+      <i class="ti ti-chart-pie"></i>PFC
+    </button>
+    <button onclick="switchTab('risk', this)">
+      <i class="ti ti-alert-triangle"></i>リスク
+    </button>
+    <button onclick="switchTab('goal', this)">
+      <i class="ti ti-target"></i>目標
+    </button>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- 記録タブ -->
+  <div id="tab-log" class="section active">
+    <div class="card">
+      <div class="card-label">今日食べたものを追加</div>
+      <div class="input-row">
+        <input type="text" id="food-input" placeholder="例：ご飯、鶏むね肉、サラダ" inputmode="text"
+          onkeydown="if(event.key==='Enter'){addFood();event.preventDefault();}">
+        <button onclick="addFood()"><i class="ti ti-plus"></i></button>
+      </div>
+      <div class="food-tags" id="food-tags">
+        <span style="font-size:13px;color:#bbb;">まだ記録がありません</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">本日の合計</div>
+      <div class="ring-wrap">
+        <div style="position:relative;width:110px;height:110px;flex-shrink:0;">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="#f0efe8" stroke-width="13"/>
+            <circle id="ring-p" cx="55" cy="55" r="44" fill="none" stroke="#378ADD" stroke-width="13"
+              stroke-dasharray="0 277" stroke-linecap="round" transform="rotate(-90 55 55)" style="transition:stroke-dasharray 0.5s ease"/>
+            <circle id="ring-f" cx="55" cy="55" r="44" fill="none" stroke="#D85A30" stroke-width="13"
+              stroke-dasharray="0 277" stroke-linecap="round" transform="rotate(-90 55 55)" style="transition:stroke-dasharray 0.5s ease"/>
+            <circle id="ring-c" cx="55" cy="55" r="44" fill="none" stroke="#1D9E75" stroke-width="13"
+              stroke-dasharray="0 277" stroke-linecap="round" transform="rotate(-90 55 55)" style="transition:stroke-dasharray 0.5s ease"/>
+          </svg>
+          <div class="ring-center-text">
+            <div class="ring-kcal" id="total-kcal">0</div>
+            <div class="ring-lbl">kcal</div>
+          </div>
+        </div>
+        <div class="pfc-legend">
+          <div class="pfc-row">
+            <span><span class="dot" style="background:#378ADD"></span>タンパク質</span>
+            <span id="val-p" style="font-weight:600">0g</span>
+          </div>
+          <div class="pfc-row">
+            <span><span class="dot" style="background:#D85A30"></span>脂質</span>
+            <span id="val-f" style="font-weight:600">0g</span>
+          </div>
+          <div class="pfc-row">
+            <span><span class="dot" style="background:#1D9E75"></span>炭水化物</span>
+            <span id="val-c" style="font-weight:600">0g</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">目標達成率</div>
+      <div class="vs-row">
+        <div class="vs-label">カロリー</div>
+        <div class="vs-bars"><div id="vs-kcal" class="vs-bar-fill" style="background:#378ADD;width:0%"></div></div>
+        <div class="vs-val"><span id="pct-kcal">0</span>%</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-label">タンパク質</div>
+        <div class="vs-bars"><div id="vs-p" class="vs-bar-fill" style="background:#378ADD;width:0%"></div></div>
+        <div class="vs-val"><span id="pct-p">0</span>%</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-label">脂質</div>
+        <div class="vs-bars"><div id="vs-f" class="vs-bar-fill" style="background:#D85A30;width:0%"></div></div>
+        <div class="vs-val"><span id="pct-f">0</span>%</div>
+      </div>
+      <div class="vs-row" style="margin-bottom:0">
+        <div class="vs-label">炭水化物</div>
+        <div class="vs-bars"><div id="vs-c" class="vs-bar-fill" style="background:#1D9E75;width:0%"></div></div>
+        <div class="vs-val"><span id="pct-c">0</span>%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PFCタブ -->
+  <div id="tab-pfc" class="section">
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-val" id="pfc-kcal">0</div><div class="stat-lbl">kcal</div></div>
+      <div class="stat"><div class="stat-val" id="pfc-p">0g</div><div class="stat-lbl">タンパク質</div></div>
+      <div class="stat"><div class="stat-val" id="pfc-f">0g</div><div class="stat-lbl">脂質</div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">PFCバランス（カロリー比）</div>
+      <div class="pfc-row" style="border-bottom:0.5px solid #f0efe8;padding-bottom:4px;">
+        <span style="font-size:13px">タンパク質 <span style="color:#bbb;font-size:11px">目標 20–30%</span></span>
+        <span id="pfc-p-pct" class="badge badge-ok">0%</span>
+      </div>
+      <div class="bar-wrap"><div id="bar-p" class="bar" style="background:#378ADD;width:0%"></div></div>
+      <div class="pfc-row" style="border-bottom:0.5px solid #f0efe8;padding-bottom:4px;">
+        <span style="font-size:13px">脂質 <span style="color:#bbb;font-size:11px">目標 20–30%</span></span>
+        <span id="pfc-f-pct" class="badge badge-ok">0%</span>
+      </div>
+      <div class="bar-wrap"><div id="bar-f" class="bar" style="background:#D85A30;width:0%"></div></div>
+      <div class="pfc-row" style="border-bottom:none;padding-bottom:4px;">
+        <span style="font-size:13px">炭水化物 <span style="color:#bbb;font-size:11px">目標 40–60%</span></span>
+        <span id="pfc-c-pct" class="badge badge-ok">0%</span>
+      </div>
+      <div class="bar-wrap"><div id="bar-c" class="bar" style="background:#1D9E75;width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">コメント</div>
+      <div id="pfc-comment" style="font-size:14px;color:#555;line-height:1.7;margin-top:4px;">
+        食事を記録するとコメントが表示されます。
+      </div>
+    </div>
+  </div>
+
+  <!-- リスクタブ -->
+  <div id="tab-risk" class="section">
+    <div class="card">
+      <div class="card-label">本日のリスク評価</div>
+      <div id="risk-list">
+        <div class="empty-msg">食事を記録するとリスクが表示されます</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 目標タブ -->
+  <div id="tab-goal" class="section">
+    <div class="card">
+      <div class="card-label">目標体型を選択</div>
+      <div class="goal-btns" id="goal-btns">
+        <button class="btn-outline active" onclick="setGoal('lean', this)">細マッチョ</button>
+        <button class="btn-outline" onclick="setGoal('bulk', this)">バルクアップ</button>
+        <button class="btn-outline" onclick="setGoal('diet', this)">ダイエット</button>
+        <button class="btn-outline" onclick="setGoal('maintain', this)">体型維持</button>
+      </div>
+      <div class="card-label" style="margin-top:4px;">細かく調整</div>
+      <div class="goal-row">
+        <label>カロリー</label>
+        <input type="range" min="1200" max="3500" step="50" id="goal-kcal" oninput="updateGoalDisplay()">
+        <span class="goal-val" id="disp-kcal">2000</span><span class="goal-unit">kcal</span>
+      </div>
+      <div class="goal-row">
+        <label>タンパク質</label>
+        <input type="range" min="40" max="200" step="5" id="goal-p" oninput="updateGoalDisplay()">
+        <span class="goal-val" id="disp-p">150</span><span class="goal-unit">g</span>
+      </div>
+      <div class="goal-row">
+        <label>脂質</label>
+        <input type="range" min="20" max="120" step="5" id="goal-f" oninput="updateGoalDisplay()">
+        <span class="goal-val" id="disp-f">60</span><span class="goal-unit">g</span>
+      </div>
+      <div class="goal-row">
+        <label>炭水化物</label>
+        <input type="range" min="50" max="400" step="10" id="goal-c" oninput="updateGoalDisplay()">
+        <span class="goal-val" id="disp-c">220</span><span class="goal-unit">g</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">肌の悩み</div>
+      <div class="skin-btns">
+        <button class="btn-outline" onclick="toggleSkin(this)">ニキビ対策</button>
+        <button class="btn-outline" onclick="toggleSkin(this)">乾燥肌改善</button>
+        <button class="btn-outline" onclick="toggleSkin(this)">エイジングケア</button>
+        <button class="btn-outline" onclick="toggleSkin(this)">透明感UP</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+const FOOD_DB = {
+  'ご飯':       {kcal:252,p:3.8,f:0.5,c:55.7,tags:['高GI','糖質源']},
+  'おにぎり':   {kcal:180,p:3,f:0.4,c:39,tags:['高GI']},
+  'パン':        {kcal:248,p:8,f:3.5,c:46,tags:['糖質源']},
+  'うどん':      {kcal:333,p:8.5,f:1,c:72,tags:['高GI']},
+  'ラーメン':   {kcal:450,p:16,f:15,c:65,tags:['高カロリー','高脂質','肌注意']},
+  'パスタ':     {kcal:370,p:12,f:2,c:75,tags:['糖質源']},
+  '鶏むね肉':  {kcal:108,p:22.3,f:1.9,c:0,tags:['高タンパク','低脂質']},
+  '鶏もも肉':  {kcal:204,p:16.6,f:14.2,c:0,tags:['高タンパク','脂質多']},
+  '豚肉':       {kcal:216,p:17,f:16,c:0,tags:['タンパク質源']},
+  '牛肉':       {kcal:259,p:17,f:20,c:0,tags:['タンパク質源','脂質多']},
+  'サーモン':   {kcal:208,p:22,f:13,c:0,tags:['良質脂質','オメガ3']},
+  'マグロ':     {kcal:125,p:26,f:1.4,c:0,tags:['高タンパク','低脂質']},
+  'サバ':        {kcal:202,p:20,f:13,c:0,tags:['良質脂質','オメガ3']},
+  '卵':          {kcal:151,p:12.3,f:10.3,c:0.3,tags:['完全栄養']},
+  '豆腐':       {kcal:56,p:5.3,f:3.4,c:1.6,tags:['植物性タンパク']},
+  '牛乳':       {kcal:67,p:3.3,f:3.8,c:5,tags:['カルシウム源']},
+  'ヨーグルト': {kcal:65,p:4.3,f:3,c:5,tags:['乳酸菌','腸活']},
+  'プロテイン': {kcal:120,p:24,f:2,c:5,tags:['高タンパク']},
+  'サラダ':     {kcal:20,p:1.2,f:0.2,c:3.5,tags:['ビタミン','食物繊維']},
+  'ブロッコリー':{kcal:33,p:3.5,f:0.5,c:3.5,tags:['ビタミンC','食物繊維']},
+  'アボカド':   {kcal:187,p:2.5,f:17.5,c:2.3,tags:['良質脂質','ビタミンE']},
+  'バナナ':     {kcal:86,p:1.1,f:0.2,c:22.5,tags:['カリウム','即効エネルギー']},
+  'りんご':     {kcal:57,p:0.2,f:0.2,c:15.5,tags:['ビタミン','食物繊維']},
+  'ピザ':        {kcal:266,p:10,f:10,c:34,tags:['高脂質','肌注意']},
+  'ハンバーガー':{kcal:380,p:17,f:18,c:38,tags:['高カロリー','高脂質','肌注意']},
+  'とんかつ':   {kcal:450,p:24,f:30,c:18,tags:['高脂質','高タンパク']},
+  '唐揚げ':     {kcal:307,p:19,f:21,c:11,tags:['高脂質','肌注意']},
+  'フライドポテト':{kcal:350,p:3.4,f:17,c:45,tags:['高脂質','肌注意','高GI']},
+  '牛丼':       {kcal:620,p:22,f:20,c:85,tags:['高カロリー','脂質多']},
+  'チョコレート':{kcal:558,p:5,f:35,c:55,tags:['高脂質','高糖質','肌注意']},
+  'お菓子':     {kcal:500,p:4,f:25,c:65,tags:['高脂質','高糖質','肌注意']},
+  'アイス':     {kcal:180,p:3,f:9,c:23,tags:['高糖質','高脂質']},
+  'ビール':     {kcal:140,p:1,f:0,c:12,tags:['アルコール']},
+  'ワイン':     {kcal:73,p:0,f:0,c:2,tags:['アルコール']},
+};
+
+let foods = [];
+let goals = { kcal: 2000, p: 150, f: 60, c: 220 };
+
+const presets = {
+  lean:     { kcal: 2000, p: 150, f: 60, c: 220 },
+  bulk:     { kcal: 3000, p: 180, f: 80, c: 380 },
+  diet:     { kcal: 1500, p: 120, f: 45, c: 170 },
+  maintain: { kcal: 2000, p: 100, f: 67, c: 250 },
+};
+
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('ja-JP', {year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+function fuzzyFind(text) {
+  const t = text.trim();
+  const key = Object.keys(FOOD_DB).find(k => k === t || k.includes(t) || t.includes(k));
+  if (key) return { name: key, ...FOOD_DB[key] };
+  return { name: t, kcal: 150, p: 8, f: 5, c: 20, tags: ['不明'] };
+}
+
+function addFood() {
+  const inp = document.getElementById('food-input');
+  const raw = inp.value.trim();
+  if (!raw) return;
+  raw.split(/[、,，\s]+/).filter(Boolean).forEach(p => { if (p) foods.push(fuzzyFind(p)); });
+  inp.value = '';
+  render();
+  saveData();
+}
+
+function removeFood(i) {
+  foods.splice(i, 1);
+  render();
+  saveData();
+}
+
+function totals() {
+  return foods.reduce((a, f) => ({
+    kcal: a.kcal + f.kcal, p: a.p + f.p, f: a.f + f.f, c: a.c + f.c
+  }), { kcal: 0, p: 0, f: 0, c: 0 });
+}
+
+function render() {
+  const t = totals();
+
+  // food tags
+  const tagHtml = foods.length === 0
+    ? '<span style="font-size:13px;color:#bbb;">まだ記録がありません</span>'
+    : foods.map((f, i) =>
+        `<span class="food-tag">${f.name} <span class="kcal">${Math.round(f.kcal)}kcal</span><button onclick="removeFood(${i})" aria-label="削除">×</button></span>`
+      ).join('');
+  document.getElementById('food-tags').innerHTML = tagHtml;
+
+  // ring totals
+  document.getElementById('total-kcal').textContent = Math.round(t.kcal);
+  document.getElementById('val-p').textContent = Math.round(t.p) + 'g';
+  document.getElementById('val-f').textContent = Math.round(t.f) + 'g';
+  document.getElementById('val-c').textContent = Math.round(t.c) + 'g';
+
+  const totalMacroKcal = t.p * 4 + t.f * 9 + t.c * 4;
+  const pct = totalMacroKcal > 0
+    ? { p: Math.round(t.p * 4 / totalMacroKcal * 100), f: Math.round(t.f * 9 / totalMacroKcal * 100), c: Math.round(t.c * 4 / totalMacroKcal * 100) }
+    : { p: 0, f: 0, c: 0 };
+
+  const circ = 2 * Math.PI * 44;
+  let offset = 0;
+  function setArc(id, frac, color) {
+    const el = document.getElementById(id);
+    const len = circ * frac;
+    el.setAttribute('stroke-dasharray', `${len.toFixed(1)} ${(circ - len).toFixed(1)}`);
+    el.setAttribute('stroke-dashoffset', (-offset).toFixed(1));
+    el.setAttribute('stroke', color);
+    offset += len;
+  }
+  setArc('ring-p', pct.p / 100, '#378ADD');
+  setArc('ring-f', pct.f / 100, '#D85A30');
+  setArc('ring-c', pct.c / 100, '#1D9E75');
+
+  // vs goal bars
+  ['kcal','p','f','c'].forEach(k => {
+    const pctBar = Math.min(100, Math.round(t[k] / goals[k] * 100));
+    const el = document.getElementById('vs-' + k);
+    el.style.width = pctBar + '%';
+    el.style.background = pctBar > 110 ? '#E24B4A' : pctBar > 85 ? '#1D9E75' : '#378ADD';
+    document.getElementById('pct-' + k).textContent = pctBar;
+  });
+
+  // PFC tab
+  document.getElementById('pfc-kcal').textContent = Math.round(t.kcal);
+  document.getElementById('pfc-p').textContent = Math.round(t.p) + 'g';
+  document.getElementById('pfc-f').textContent = Math.round(t.f) + 'g';
+
+  function setBadge(id, barId, val, okLow, okHigh) {
+    const el = document.getElementById(id);
+    const bar = document.getElementById(barId);
+    el.textContent = val + '%';
+    bar.style.width = Math.min(val, 100) + '%';
+    el.className = 'badge ' + (val >= okLow && val <= okHigh ? 'badge-ok' : (val < okLow * 0.7 || val > okHigh * 1.4 ? 'badge-ng' : 'badge-warn'));
+  }
+  setBadge('pfc-p-pct','bar-p', pct.p, 20, 30);
+  setBadge('pfc-f-pct','bar-f', pct.f, 20, 30);
+  setBadge('pfc-c-pct','bar-c', pct.c, 40, 60);
+
+  let comment = '';
+  if (foods.length === 0) {
+    comment = '食事を記録するとコメントが表示されます。';
+  } else {
+    if (pct.p < 15) comment += 'タンパク質が少なめです。鶏肉・卵・豆腐などを追加しましょう。';
+    else if (pct.p > 38) comment += 'タンパク質が多めです。';
+    else comment += 'タンパク質は良好な範囲です。';
+    if (pct.f > 35) comment += ' 脂質が多め。揚げ物・加工食品を控えると肌荒れリスクが下がります。';
+    else if (pct.f < 15) comment += ' 脂質が少なすぎます。アボカドや魚などから良質な脂質を摂りましょう。';
+    else comment += ' 脂質バランスも良好です。';
+    if (pct.c < 30) comment += ' 炭水化物が少なすぎます。エネルギー不足になりやすいです。';
+    else if (pct.c > 65) comment += ' 糖質が多め。食物繊維も合わせて摂ると血糖スパイクを防げます。';
+  }
+  document.getElementById('pfc-comment').textContent = comment;
+
+  // risks
+  renderRisks(t, pct);
+}
+
+function renderRisks(t, pct) {
+  if (foods.length === 0) {
+    document.getElementById('risk-list').innerHTML = '<div class="empty-msg">食事を記録するとリスクが表示されます</div>';
+    return;
+  }
+
+  const allTags = foods.flatMap(f => f.tags || []);
+  const risks = [];
+
+  const skinWarnCount = allTags.filter(t => t === '肌注意').length;
+  const hasOmega = allTags.includes('オメガ3');
+  const hasVitC = allTags.includes('ビタミンC');
+  const highGICount = allTags.filter(t => t === '高GI').length;
+  const hasAlcohol = allTags.includes('アルコール');
+
+  if (pct.f > 35 || skinWarnCount >= 2) {
+    risks.push({level:'ng', icon:'ti-alert-circle', title:'肌荒れリスク：高',
+      desc:`脂質がカロリーの${pct.f}%を占めています。皮脂過剰分泌によりニキビ・毛穴詰まりが起きやすい状態です。`});
+  } else if (pct.f > 30 || skinWarnCount >= 1) {
+    risks.push({level:'warn', icon:'ti-alert-triangle', title:'肌荒れリスク：中',
+      desc:'脂質がやや多めです。揚げ物・加工食品を野菜や魚に置き換えると改善できます。'});
+  } else {
+    risks.push({level:'ok', icon:'ti-check', title:'肌荒れリスク：低',
+      desc:'今日の脂質バランスは良好です。この調子で続けましょう。'});
+  }
+
+  if (highGICount >= 2) {
+    risks.push({level:'warn', icon:'ti-bolt', title:'血糖スパイクに注意',
+      desc:'高GI食品が複数あります。血糖値が急上昇すると糖化によるエイジングが進みやすくなります。食物繊維と一緒に食べましょう。'});
+  }
+
+  if (!hasOmega) {
+    risks.push({level:'warn', icon:'ti-fish', title:'オメガ3不足',
+      desc:'炎症を抑えるオメガ3脂肪酸がありません。サーモン・サバ・亜麻仁油などを取り入れると肌の潤いが改善します。'});
+  }
+
+  if (!hasVitC) {
+    risks.push({level:'warn', icon:'ti-lemon', title:'ビタミンC不足',
+      desc:'コラーゲン合成に必要なビタミンCが少ない食事です。ブロッコリー・パプリカ・キウイを追加しましょう。'});
+  }
+
+  if (hasAlcohol) {
+    risks.push({level:'warn', icon:'ti-bottle', title:'アルコールによる肌への影響',
+      desc:'アルコールは皮膚の乾燥・炎症を引き起こします。水分補給と一緒にビタミンB群の補充もおすすめです。'});
+  }
+
+  if (t.kcal > goals.kcal * 1.15) {
+    risks.push({level:'ng', icon:'ti-flame', title:'カロリーオーバー',
+      desc:`目標より${Math.round(t.kcal - goals.kcal)}kcal超過しています。`});
+  } else if (t.kcal < goals.kcal * 0.6 && foods.length >= 2) {
+    risks.push({level:'warn', icon:'ti-soup', title:'カロリー不足',
+      desc:`目標の${Math.round(t.kcal / goals.kcal * 100)}%しか摂れていません。筋肉分解を防ぐため追加で食事を摂りましょう。`});
+  }
+
+  const colorMap = {
+    ok: ['#eaf3de','#3b6d11'],
+    warn: ['#faeeda','#854f0b'],
+    ng: ['#fcebeb','#a32d2d']
+  };
+
+  document.getElementById('risk-list').innerHTML = risks.map(r => {
+    const [bg, fg] = colorMap[r.level];
+    return `<div class="risk-item">
+      <div class="risk-icon" style="background:${bg};color:${fg};"><i class="ti ${r.icon}"></i></div>
+      <div><div class="risk-title">${r.title}</div><div class="risk-desc">${r.desc}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setGoal(type, btn) {
+  document.querySelectorAll('.goal-btns .btn-outline').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  goals = { ...presets[type] };
+  document.getElementById('goal-kcal').value = goals.kcal;
+  document.getElementById('goal-p').value = goals.p;
+  document.getElementById('goal-f').value = goals.f;
+  document.getElementById('goal-c').value = goals.c;
+  updateGoalDisplay();
+  saveData();
+}
+
+function updateGoalDisplay() {
+  goals.kcal = +document.getElementById('goal-kcal').value;
+  goals.p    = +document.getElementById('goal-p').value;
+  goals.f    = +document.getElementById('goal-f').value;
+  goals.c    = +document.getElementById('goal-c').value;
+  document.getElementById('disp-kcal').textContent = goals.kcal;
+  document.getElementById('disp-p').textContent = goals.p;
+  document.getElementById('disp-f').textContent = goals.f;
+  document.getElementById('disp-c').textContent = goals.c;
+  render();
+  saveData();
+}
+
+function toggleSkin(btn) {
+  btn.classList.toggle('active');
+}
+
+function saveData() {
+  const today = new Date().toDateString();
+  localStorage.setItem('nutrition_foods_' + today, JSON.stringify(foods));
+  localStorage.setItem('nutrition_goals', JSON.stringify(goals));
+}
+
+function loadData() {
+  const today = new Date().toDateString();
+  const savedFoods = localStorage.getItem('nutrition_foods_' + today);
+  const savedGoals = localStorage.getItem('nutrition_goals');
+  if (savedFoods) foods = JSON.parse(savedFoods);
+  if (savedGoals) {
+    goals = JSON.parse(savedGoals);
+    document.getElementById('goal-kcal').value = goals.kcal;
+    document.getElementById('goal-p').value = goals.p;
+    document.getElementById('goal-f').value = goals.f;
+    document.getElementById('goal-c').value = goals.c;
+    updateGoalDisplay();
+  }
+  render();
+}
+
+document.getElementById('goal-kcal').value = 2000;
+document.getElementById('goal-p').value = 150;
+document.getElementById('goal-f').value = 60;
+document.getElementById('goal-c').value = 220;
+document.getElementById('disp-kcal').textContent = 2000;
+document.getElementById('disp-p').textContent = 150;
+document.getElementById('disp-f').textContent = 60;
+document.getElementById('disp-c').textContent = 220;
+
+loadData();
+</script>
+</body>
+</html>
